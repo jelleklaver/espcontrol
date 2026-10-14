@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "bundles": [
     {
-      "id": "e0f99d4030a67b64539f4b8d3076d28ce9d9b6fa17f9ba1da341a74cab1c3a26",
-      "sha256": "e0f99d4030a67b64539f4b8d3076d28ce9d9b6fa17f9ba1da341a74cab1c3a26",
-      "path": "bundles/e0f99d4030a67b64539f4b8d3076d28ce9d9b6fa17f9ba1da341a74cab1c3a26/www.js",
+      "id": "38f8ac3a0951ca1234a6e5d3ab09c71669c0f5f70d785388a35daf5a33ff3f69",
+      "sha256": "38f8ac3a0951ca1234a6e5d3ab09c71669c0f5f70d785388a35daf5a33ff3f69",
+      "path": "bundles/38f8ac3a0951ca1234a6e5d3ab09c71669c0f5f70d785388a35daf5a33ff3f69/www.js",
       "deviceProfiles": [
         "guition-esp32-p4-jc1060p470",
         "guition-esp32-p4-jc1060p470-v2",
@@ -15,7 +15,8 @@
         "guition-esp32-p4-jc8012p4a1-v3",
         "esp32-p4-86",
         "guition-esp32-s3-4848s040",
-        "guition-esp32-p4-jc1060p470-v3"
+        "guition-esp32-p4-jc1060p470-v3",
+        "diyless-thermostat-3"
       ],
       "firmwareVersions": [
         "dev"
@@ -23,9 +24,9 @@
       "webAssetVersion": 2
     },
     {
-      "id": "e0f99d4030a67b64539f4b8d3076d28ce9d9b6fa17f9ba1da341a74cab1c3a26",
-      "sha256": "e0f99d4030a67b64539f4b8d3076d28ce9d9b6fa17f9ba1da341a74cab1c3a26",
-      "path": "bundles/e0f99d4030a67b64539f4b8d3076d28ce9d9b6fa17f9ba1da341a74cab1c3a26/www.js",
+      "id": "38f8ac3a0951ca1234a6e5d3ab09c71669c0f5f70d785388a35daf5a33ff3f69",
+      "sha256": "38f8ac3a0951ca1234a6e5d3ab09c71669c0f5f70d785388a35daf5a33ff3f69",
+      "path": "bundles/38f8ac3a0951ca1234a6e5d3ab09c71669c0f5f70d785388a35daf5a33ff3f69/www.js",
       "deviceProfiles": [
         "guition-esp32-p4-jc1060p470",
         "guition-esp32-p4-jc1060p470-v2",
@@ -36,7 +37,8 @@
         "guition-esp32-p4-jc8012p4a1-v3",
         "esp32-p4-86",
         "guition-esp32-s3-4848s040",
-        "guition-esp32-p4-jc1060p470-v3"
+        "guition-esp32-p4-jc1060p470-v3",
+        "diyless-thermostat-3"
       ],
       "firmwareVersions": [
         "dev"
@@ -57,7 +59,8 @@
         "guition-esp32-p4-jc8012p4a1-v3",
         "esp32-p4-86",
         "guition-esp32-s3-4848s040",
-        "guition-esp32-p4-jc1060p470-v3"
+        "guition-esp32-p4-jc1060p470-v3",
+        "diyless-thermostat-3"
       ],
       "firmwareVersions": [
         "v2.10.0",
@@ -82,7 +85,8 @@
         "guition-esp32-p4-jc8012p4a1-v3",
         "esp32-p4-86",
         "guition-esp32-s3-4848s040",
-        "guition-esp32-p4-jc1060p470-v3"
+        "guition-esp32-p4-jc1060p470-v3",
+        "diyless-thermostat-3"
       ],
       "firmwareVersions": [
         "v2.10.0",
