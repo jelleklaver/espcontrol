@@ -17,6 +17,8 @@ const int SUNDAY = 6;
 }  // namespace
 
 int main() {
+  using espcontrol::heating_schedule::away_return_target_c;
+  using espcontrol::heating_schedule::away_should_end;
   using espcontrol::heating_schedule::find_active_period;
   using espcontrol::heating_schedule::find_next_period;
   using espcontrol::heating_schedule::learned_warmup_rate;
@@ -217,6 +219,31 @@ int main() {
   assert(learned_warmup_rate(1.0f, 3.0f, 15.0f, 1.0f) == 1.0f + 0.3f * (5.0f - 1.0f));
   // A slow warm-up on a cold day is normalised back to the reference.
   assert(learned_warmup_rate(1.0f, 1.0f, 120.0f, 0.5f) == 1.0f);
+
+  // Away mode returns to the schedule's temperature at the return time, or
+  // to the pre-away target without a (usable) schedule.
+  {
+    DaySchedule days[DAYS_PER_WEEK] = {};
+    days[MONDAY] = parse_day_schedule("06:30=20;22:00=16");
+    assert(away_return_target_c(days, true, MONDAY, 7 * 60, 18.0f) == 20.0f);
+    assert(away_return_target_c(days, true, MONDAY, 23 * 60, 18.0f) == 16.0f);
+    assert(away_return_target_c(days, false, MONDAY, 7 * 60, 18.0f) == 18.0f);
+    DaySchedule empty[DAYS_PER_WEEK] = {};
+    assert(away_return_target_c(empty, true, MONDAY, 7 * 60, 18.0f) == 18.0f);
+  }
+
+  // Away mode ends the warm-up lead before the return time.
+  const int64_t started = 1000000;
+  const int64_t back = started + 7 * 24 * 3600;
+  assert(!away_should_end(back - 121 * 60, started, back, 120));
+  assert(away_should_end(back - 120 * 60, started, back, 120));
+  assert(away_should_end(back, started, back, 0));
+  assert(!away_should_end(back - 60, started, back, 0));
+  // Also after the return time, e.g. when the panel was off at the time.
+  assert(away_should_end(back + 3600, started, back, 0));
+  // A return time not after the start (unset or in the past) never ends it.
+  assert(!away_should_end(back, back, back, 0));
+  assert(!away_should_end(started, started, -1, 0));
 
   return 0;
 }

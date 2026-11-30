@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 
@@ -202,6 +203,12 @@ inline float warmup_outdoor_factor(float indoor_c, float outdoor_c) {
   return (WARMUP_FULL_POWER_LIFT_C - diff_c) / (WARMUP_FULL_POWER_LIFT_C - WARMUP_REFERENCE_DIFF_C);
 }
 
+// Warm-up speed at the given indoor and outdoor temperatures, from the
+// learned rate at the reference difference.
+inline float warmup_rate(float reference_rate_c_per_h, float indoor_c, float outdoor_c) {
+  return reference_rate_c_per_h * warmup_outdoor_factor(indoor_c, outdoor_c);
+}
+
 // Picks the period to apply now. Schedule times mean "warm by": once the
 // next, warmer period is within its warm-up lead time it is applied early;
 // otherwise the currently active period applies. Cooler periods are never
@@ -210,7 +217,7 @@ inline ActivePeriod select_scheduled_period(const DaySchedule (&days)[DAYS_PER_W
                                             int weekday, int minute_of_day,
                                             float current_c, float outdoor_c,
                                             float reference_rate_c_per_h) {
-  const float rate_c_per_h = reference_rate_c_per_h * warmup_outdoor_factor(current_c, outdoor_c);
+  const float rate_c_per_h = warmup_rate(reference_rate_c_per_h, current_c, outdoor_c);
   ActivePeriod active = find_active_period(days, weekday, minute_of_day);
   UpcomingPeriod next = find_next_period(days, weekday, minute_of_day);
   if (!next.valid || (active.valid && next.target_c <= active.target_c)) return active;
@@ -236,6 +243,25 @@ inline float learned_warmup_rate(float current_rate, float rise_c, float elapsed
 constexpr bool schedule_period_changed(int last_weekday, int last_minute,
                                        int weekday, int minute_of_day) {
   return last_weekday != weekday || last_minute != minute_of_day;
+}
+
+// Temperature the room should have when returning from away mode: the
+// schedule's at the return time when the schedule is enabled, otherwise
+// `fallback_c` (the target from before away mode started).
+inline float away_return_target_c(const DaySchedule (&days)[DAYS_PER_WEEK], bool schedule_enabled,
+                                  int return_weekday, int return_minute_of_day, float fallback_c) {
+  if (!schedule_enabled) return fallback_c;
+  ActivePeriod period = find_active_period(days, return_weekday, return_minute_of_day);
+  return period.valid ? period.target_c : fallback_c;
+}
+
+// True once away mode should end: `lead_minutes` (the warm-up time) before
+// the return time, so the room is warm on return. A return time not after
+// the moment away mode started means "no return date": away mode then stays
+// on until switched off. Timestamps are in seconds.
+constexpr bool away_should_end(int64_t now_ts, int64_t away_started_ts, int64_t return_ts,
+                               int lead_minutes) {
+  return return_ts > away_started_ts && now_ts >= return_ts - int64_t{lead_minutes} * 60;
 }
 
 }  // namespace espcontrol::heating_schedule

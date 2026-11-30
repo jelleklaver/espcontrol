@@ -16,6 +16,11 @@
 # Without one, warm-ups assume the reference difference: the boiler's
 # OpenTherm outdoor reading is not used because it reports 0 when no sensor
 # is fitted.
+#
+# Away mode (e.g. a holiday) pauses the schedule and heats to the "Heating
+# Away Temperature". With a "Heating Away Until" return time it ends by
+# itself, early enough to be warm by then, and hands back to the schedule
+# (or, with the schedule off, to the temperature from before away mode).
 # =============================================================================
 
 globals:
@@ -38,6 +43,19 @@ globals:
     initial_value: '1.0'
   - id: heating_outdoor_temperature_source
     type: HaTemperatureSource
+  # Target temperature from before away mode started; NAN while away mode is
+  # off. Restored so away mode survives a reboot (the switch's restore re-runs
+  # its turn-on actions, which must not overwrite this).
+  - id: heating_away_previous_target_c
+    type: float
+    restore_value: true
+    initial_value: 'NAN'
+  # When away mode started (epoch seconds), to tell a real return time from
+  # an unset or past one.
+  - id: heating_away_started_ts
+    type: int64_t
+    restore_value: true
+    initial_value: '0'
 
 number:
   - platform: template
@@ -55,6 +73,30 @@ number:
     entity_category: config
     icon: "mdi:thermometer-chevron-up"
 
+  - platform: template
+    name: "Heating Away Temperature"
+    id: heating_away_temperature
+    optimistic: true
+    restore_value: true
+    initial_value: 15
+    # Matches ch_climate's visual range, which the climate card clamps to.
+    min_value: 15
+    max_value: 30
+    step: 0.5
+    unit_of_measurement: "°C"
+    mode: box
+    entity_category: config
+    icon: "mdi:home-thermometer-outline"
+    on_value:
+      then:
+        # Skipped while restoring at boot, so a manual change made during
+        # away mode survives a reboot.
+        - lambda: |-
+            if (!App.is_setup_complete() || std::isnan(id(heating_away_previous_target_c))) return;
+            auto call = id(ch_climate).make_call();
+            call.set_target_temperature(x);
+            call.perform();
+
 switch:
   - platform: template
     name: "Heating Schedule Enabled"
@@ -65,6 +107,52 @@ switch:
     icon: "mdi:calendar-clock"
     on_turn_on:
       - script.execute: heating_schedule_force_check
+
+  - platform: template
+    name: "Heating Away"
+    id: heating_away
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    icon: "mdi:airplane-takeoff"
+    # Both actions also run when the switch is restored at boot; the
+    # previous-target global tells a real change apart from a restore.
+    on_turn_on:
+      - lambda: |-
+          if (!std::isnan(id(heating_away_previous_target_c))) return;
+          auto now = panel_time_or_fallback(id(panel_time).now(), id(homeassistant_time).now());
+          id(heating_away_started_ts) = now.is_valid() ? now.timestamp : 0;
+          id(heating_away_previous_target_c) = id(ch_climate).target_temperature;
+          ESP_LOGI("heating_schedule", "Away mode on at %.1f C", id(heating_away_temperature).state);
+          id(heating_preheat_active) = false;
+          auto call = id(ch_climate).make_call();
+          call.set_target_temperature(id(heating_away_temperature).state);
+          call.perform();
+      - script.execute: heating_away_check
+    on_turn_off:
+      - lambda: |-
+          const float previous_c = id(heating_away_previous_target_c);
+          if (std::isnan(previous_c)) return;
+          id(heating_away_previous_target_c) = NAN;
+          id(heating_away_started_ts) = 0;
+          ESP_LOGI("heating_schedule", "Away mode off");
+          if (id(heating_schedule_enabled).state) {
+            id(heating_schedule_force_check).execute();
+            return;
+          }
+          auto call = id(ch_climate).make_call();
+          call.set_target_temperature(previous_c);
+          call.perform();
+
+datetime:
+  - platform: template
+    name: "Heating Away Until"
+    id: heating_away_until
+    type: datetime
+    optimistic: true
+    restore_value: true
+    icon: "mdi:calendar-arrow-right"
+    on_value:
+      - script.execute: heating_away_check
 
 text:
   - platform: template
@@ -255,6 +343,7 @@ script:
       - script.execute: heating_preheat_learn
       - lambda: |-
           if (!id(heating_schedule_enabled).state) return;
+          if (!std::isnan(id(heating_away_previous_target_c))) return;
           auto now = panel_time_or_fallback(id(panel_time).now(), id(homeassistant_time).now());
           if (!now.is_valid()) return;
           using namespace espcontrol::heating_schedule;
@@ -287,6 +376,32 @@ script:
           auto call = id(ch_climate).make_call();
           call.set_target_temperature(active.target_c);
           call.perform();
+
+  # Ends away mode once the room needs to start warming up to be at the
+  # return-time temperature by the "Heating Away Until" time.
+  - id: heating_away_check
+    mode: restart
+    then:
+      - lambda: |-
+          const float previous_c = id(heating_away_previous_target_c);
+          if (std::isnan(previous_c)) return;
+          auto now = panel_time_or_fallback(id(panel_time).now(), id(homeassistant_time).now());
+          if (!now.is_valid()) return;
+          const ESPTime until = id(heating_away_until).state_as_esptime();
+          if (!until.fields_in_range(false, false)) return;
+          using namespace espcontrol::heating_schedule;
+          const ESPTime back = ESPTime::from_epoch_local(until.timestamp);
+          const float return_c = away_return_target_c(
+              heating_schedule_state().days, id(heating_schedule_enabled).state,
+              monday_first_weekday(back.day_of_week), back.hour * 60 + back.minute, previous_c);
+          const float room_c = id(ch_climate).current_temperature;
+          const float rate_c_per_h = warmup_rate(id(heating_warmup_rate).state, room_c,
+                                                 id(heating_outdoor_temperature_source).value);
+          const int lead_minutes = preheat_lead_minutes(room_c, return_c, rate_c_per_h);
+          if (!away_should_end(now.timestamp, id(heating_away_started_ts), until.timestamp, lead_minutes)) return;
+          ESP_LOGI("heating_schedule", "Ending away mode %d min before return to warm up to %.1f C",
+                   lead_minutes, return_c);
+          id(heating_away).turn_off();
 
   # Follows the configured outdoor temperature entity (see
   # refresh_ha_temperature_source in heating_temperature_source.h).
@@ -327,6 +442,7 @@ script:
 interval:
   - interval: 60s
     then:
+      - script.execute: heating_away_check
       - script.execute: heating_schedule_check
   - interval: 10s
     then:
