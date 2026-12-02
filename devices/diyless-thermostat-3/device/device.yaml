@@ -11,7 +11,9 @@
 substitutions:
   espcontrol_component_url: "https://github.com/jtenniswood/espcontrol"
   espcontrol_component_ref: "main"
-  icon_font_file: "https://raw.githubusercontent.com/jtenniswood/espcontrol/${espcontrol_component_ref}/common/assets/fonts/espcontrol-icons.ttf"
+  # Relative to this file, so the font comes from the same repository and
+  # branch as the package itself (forks and test branches included).
+  icon_font_file: "../../../common/assets/fonts/espcontrol-icons.ttf"
 
 # ---------------------------------------------------------------------------
 # ESP32-S3 platform (8MB flash, ESP-IDF framework)
