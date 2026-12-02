@@ -21,6 +21,9 @@ substitutions:
 esp32:
   board: esp32-s3-devkitc-1
   flash_size: 8MB
+  # This board's flash chip only boots reliably in DIO mode; the default QIO
+  # mode leaves it stuck in a bootloader crash loop (per the vendor config).
+  flash_mode: dio
   # Two full-size OTA app slots do not fit an 8MB chip at this firmware's
   # compiled size (see partitions_8mb_single_app.csv); updates are USB-only.
   partitions: ../../../common/device/partitions_8mb_single_app.csv
@@ -108,10 +111,6 @@ espcontrol:
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
-  # This board's flash chip only boots reliably in DIO mode; the default QIO
-  # mode leaves it stuck in a bootloader crash loop (per the vendor config).
-  platformio_options:
-    board_build.flash_mode: dio
   # There is no ota: component on this board (see esp32.partitions above), so
   # esp_ota_ops.h is no longer pulled in automatically; the reset-workaround
   # lambda below still calls into it directly to detect a pending-verify boot.
