@@ -1338,7 +1338,8 @@ BasicCardState read_basic_card(
     return result;
   }
   if(card.kind==BasicCardKind::CLIMATE) {
-    const auto climate=read_climate_card(card.entity,card.label,card.climate,handle,state,temperature_unit,translate);
+    auto &source=card.sensor=="local"&&local?local->state():state;
+    const auto climate=read_climate_card(card.entity,card.label,card.climate,handle,source,temperature_unit,translate);
     result.on=climate.active;result.climate_icon_on=climate.icon_on;result.numeric=climate.number;result.unit=climate.unit;
     result.label=climate.configured_label;result.formatted_label=climate.configured_label.empty();
     std::memcpy(result.number,climate.value,sizeof(result.number));std::memcpy(result.text,climate.label,sizeof(result.text));return result;

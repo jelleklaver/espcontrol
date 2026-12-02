@@ -11,10 +11,15 @@ PageEntityBudget local_budget(PageEntityBudget budget, size_t text_bytes) {
   budget.channel_bytes = std::min({budget.channel_bytes, text_bytes, HA_TEXT_SENSOR_STATE_MAX_LEN});
   return budget;
 }
+bool local_climate(const PageStore& store, const CardDefinition& card) {
+  const auto type = store.field(card, CardField::TYPE);
+  return (type == "climate" || type == "climate_control") && store.field(card, CardField::SENSOR) == "local";
+}
 }  // namespace
 bool PageLocalSensorDependencies::local(const PageStore& store, const CardDefinition& card) {
   const auto type = store.field(card, CardField::TYPE);
-  return type == "local_sensor" || (type == "sensor" && store.field(card, CardField::SENSOR) == "local");
+  return type == "local_sensor" || (type == "sensor" && store.field(card, CardField::SENSOR) == "local") ||
+         local_climate(store, card);
 }
 bool PageLocalSensorDependencies::has_values(const PageStore& store) {
   for (PageId id = 0; id < store.page_count(); ++id) {
@@ -35,8 +40,10 @@ bool PageLocalSensorDependencies::enumerate(const PageStore& store, PageDependen
       if (!local(store, card)) continue;
       const auto key = store.field(card, CardField::ENTITY);
       if (key.empty()) continue;
-      if (!sink.add(index, key, store.field(card, CardField::PRECISION) == "text" ? TEXT : NUMBER))
-        return false;
+      const auto attribute = local_climate(store, card)                         ? LOCAL_CLIMATE_ATTRIBUTE
+                             : store.field(card, CardField::PRECISION) == "text" ? TEXT
+                                                                                 : NUMBER;
+      if (!sink.add(index, key, attribute)) return false;
     }
   }
   return true;
@@ -92,16 +99,16 @@ bool PageLocalSensorRuntime::Subscriptions::subscribe(const char* entity, const 
                                                       uint32_t revision, uint32_t channel, Deliver callback) {
   if (!owner || !callback || !revision || !entity || !attribute) return false;
   const std::string_view field(attribute);
-  if (field != TEXT && field != NUMBER) return false;
-  const bool text = field == TEXT;
-  const auto source = provider.resolve(entity, text);
+  if (field != TEXT && field != NUMBER && field != LOCAL_CLIMATE_ATTRIBUTE) return false;
+  const bool climate = field == LOCAL_CLIMATE_ATTRIBUTE, text = climate || field == TEXT;
+  const auto source = climate ? provider.resolve_climate(entity) : provider.resolve(entity, text);
   for (auto& batch : batches) {
     if (batch.owner != owner) continue;
     for (size_t i = 0; i < batch.capacity; ++i) {
       auto& binding = batch.bindings[i];
       if (binding.owner) continue;
       if (source != NO_LOCAL_SENSOR && !provider.watch(source)) return false;
-      binding = {owner, callback, entity, 0, revision, channel, source, text};
+      binding = {owner, callback, entity, 0, revision, channel, source, text, climate};
       ++live;
       if (source != NO_LOCAL_SENSOR) deliver(binding, provider.read(source), true);
       return true;
@@ -138,7 +145,8 @@ bool PageLocalSensorRuntime::Subscriptions::feed(std::string_view key, bool text
   for (auto& batch : batches)
     for (size_t i = 0; i < batch.capacity; ++i) {
       auto& binding = batch.bindings[i];
-      if (!binding.owner || binding.text != text || std::string_view(binding.key) != key) continue;
+      if (!binding.owner || binding.climate || binding.text != text || std::string_view(binding.key) != key)
+        continue;
       PageLocalSensorSample sample{binding.seen, number, value};
       deliver(binding, sample, false);
       applied = true;

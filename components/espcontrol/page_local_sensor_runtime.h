@@ -10,6 +10,10 @@
 
 namespace espcontrol::pages {
 constexpr uint32_t NO_LOCAL_SENSOR = UINT32_MAX;
+// A local climate card reads one text channel with this attribute: the
+// device climate's state packed as "mode|action|target|current|low|high"
+// (Home Assistant spellings, empty when unknown); see read_climate_card.
+constexpr std::string_view LOCAL_CLIMATE_ATTRIBUTE = "local_climate";
 // Physical producer handles are stable for the firmware lifetime. A revision
 // advances for every report, including a repeated empty text report.
 struct PageLocalSensorSample {
@@ -22,6 +26,10 @@ class PageLocalSensorProvider {
   virtual ~PageLocalSensorProvider() = default;
   virtual size_t capacity() const = 0;
   virtual uint32_t resolve(std::string_view key, bool text) const = 0;
+  // A text producer of LOCAL_CLIMATE_ATTRIBUTE values for the climate `key`.
+  virtual uint32_t resolve_climate(std::string_view) const {
+    return NO_LOCAL_SENSOR;
+  }
   virtual bool watch(uint32_t source) = 0;
   virtual PageLocalSensorSample read(uint32_t source) const = 0;
   virtual size_t fixed_bytes() const {
@@ -63,6 +71,11 @@ class PageLocalSensorRuntime final : public PageRuntimeResources {
     return graph_.revision();
   }
   PageEntityValue read(ConfigurationHandle, std::string_view key, bool text);
+  // Local values in the same dependency shape as Home Assistant state, for
+  // readers shared with Home Assistant cards (local climate cards).
+  PageEntityStateRuntime& state() {
+    return graph_;
+  }
   PageLocalSensorMemory memory() const;
   size_t text_capacity() const {
     return text_bytes_;
@@ -93,7 +106,7 @@ class PageLocalSensorRuntime final : public PageRuntimeResources {
       const char* key{nullptr};
       uint64_t seen{0};
       uint32_t revision{0}, channel{0}, source{NO_LOCAL_SENSOR};
-      bool text{false};
+      bool text{false}, climate{false};
     };
     // The graph owns one table per active/prepared generation. Releasing a
     // failed replacement never changes the active table or needs allocation.

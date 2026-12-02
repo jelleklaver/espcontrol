@@ -1075,6 +1075,54 @@ void local_sensor_profile(const DeviceUiLimits& limits) {
   assert(allocations == text_allocations);
 }
 
+void local_climate_profile(const DeviceUiLimits& limits) {
+  struct Provider : PageLocalSensorProvider {
+    size_t capacity() const override {
+      return 1;
+    }
+    uint32_t resolve(std::string_view, bool) const override {
+      return NO_LOCAL_SENSOR;
+    }
+    uint32_t resolve_climate(std::string_view key) const override {
+      return key == "heating_climate" ? 0 : NO_LOCAL_SENSOR;
+    }
+    bool watch(uint32_t) override {
+      return true;
+    }
+    PageLocalSensorSample read(uint32_t) const override {
+      return {revision, std::numeric_limits<float>::quiet_NaN(), text};
+    }
+    std::string_view text{"heat|heating|20.5|19.8||"};
+    uint64_t revision{1};
+  } provider;
+  Fixture card(limits, "heating_climate;Heating;;;local;;climate;1;");
+  BasicCardDefinition definition;
+  assert(prepare_basic_card(card.store, 0, definition) && definition.kind == BasicCardKind::CLIMATE);
+  PageCardDependencies dependencies;
+  Arena arena;
+  Subscriptions transport;
+  PageEntityStateRuntime ha(dependencies, arena, transport, {32, 32, 1024});
+  PageLocalSensorRuntime local(arena, provider, {32, 8, 1024});
+  assert(ha.prepare(card.store) && local.prepare(card.store));
+  ha.activate_prepared(card.store);
+  local.activate_prepared(card.store);
+  // A device climate never asks Home Assistant for its state.
+  assert(ha.memory().active_channels == 0 && transport.bindings.empty());
+  const ConfigurationHandle handle{17, 0};
+  auto read = [&]() { return read_basic_card(definition, handle, ha, 2, "°C", nullptr, nullptr, &local); };
+  auto value = read();
+  assert(value.numeric && value.on && std::strcmp(value.number, "20.5") == 0 && value.unit == "°C");
+  provider.text = "off|off|17.0|19.8||";
+  ++provider.revision;
+  local.loop();
+  value = read();
+  assert(!value.on && std::strcmp(value.number, "17.0") == 0);
+  provider.text = "heat|idle||19.8||";
+  ++provider.revision;
+  local.loop();
+  assert(std::strcmp(read().number, "--") == 0);
+}
+
 void option_select_profile(const DeviceUiLimits& limits) {
   for (const char* wire : {"select.room;;Auto;Auto;;;option_select;;",
                            "input_select.room;;Auto;Auto;select.select_option;;action;;"}) {
@@ -2029,6 +2077,7 @@ int main() {
     image_profile(limits);
     local_relay_profile(limits);
     local_sensor_profile(limits);
+    local_climate_profile(limits);
     option_select_profile(limits);
     fan_control_profile(limits);
     fan_mode_profile(limits);

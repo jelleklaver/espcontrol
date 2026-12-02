@@ -13,6 +13,7 @@
 #include "climate_state_logic.h"
 #include "climate_target_logic.h"
 #include "ha_state_limits.h"
+#include "page_local_sensor_runtime.h"
 
 namespace espcontrol::pages {
 namespace {
@@ -72,6 +73,13 @@ void temperature(char *output,size_t capacity,int value,uint8_t precision) {
   if(precision==0)std::snprintf(output,capacity,"%lld",static_cast<long long>((static_cast<int64_t>(value)+(value>=0?5:-5))/10));
   else std::snprintf(output,capacity,"%s%lld.%lld%s",value<0?"-":"",static_cast<long long>(magnitude/10),static_cast<long long>(magnitude%10),precision==1?"":precision==2?"0":"00");
 }
+// Splits the next '|'-separated field off a LOCAL_CLIMATE_ATTRIBUTE value.
+std::string_view next_field(std::string_view &packed) {
+  const auto bar=packed.find('|');
+  const auto field=packed.substr(0,bar);
+  packed=bar==std::string_view::npos?std::string_view{}:packed.substr(bar+1);
+  return field;
+}
 const char *status_key(climate::Status status,std::string_view mode) {
   switch(status) {
     case climate::Status::UNAVAILABLE:return "Unavailable";
@@ -115,6 +123,13 @@ ClimateCardPresentation read_climate_card(std::string_view entity,std::string_vi
     else if(value.attribute=="current_temperature")has_current=tenths(value.value,current);
     else if(value.attribute=="target_temp_low")has_low=tenths(value.value,low);
     else if(value.attribute=="target_temp_high")has_high=tenths(value.value,high);
+    else if(value.attribute==LOCAL_CLIMATE_ATTRIBUTE) {
+      auto packed=value.value;
+      hvac_mode=mode(mode_buffer,next_field(packed));available=!climate::unavailable_value(hvac_mode);
+      hvac_action=lower(action_buffer,next_field(packed));
+      has_target=tenths(next_field(packed),target);has_current=tenths(next_field(packed),current);
+      has_low=tenths(next_field(packed),low);has_high=tenths(next_field(packed),high);
+    }
   }
   out.active=climate::active(available,hvac_mode,hvac_action);out.icon_on=climate::icon_enabled(available,hvac_mode);
   char target_text[48]="--",actual_text[24]="--";

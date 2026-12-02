@@ -108,6 +108,8 @@ class CardEmitter {
       case Driver::DATE_TIME:
         return context.runtime.type != Type::CALENDAR || pair(config.entity.empty() ? "sensor.date" : config.entity);
       case Driver::CLIMATE:
+        // A device climate is read through PageLocalSensorRuntime instead.
+        if (config.sensor == "local") return true;
         // Reserve every optional field which capability changes can expose.
         // This prevents a later tab/menu selection from allocating channels.
         return pair(config.entity) && attributes(config.entity, {"friendly_name", "hvac_action", "supported_features",
