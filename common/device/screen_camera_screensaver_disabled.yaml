@@ -8,6 +8,10 @@ globals:
     initial_value: '0'
 
 script:
+  - id: camera_screensaver_apply_dimming
+    mode: restart
+    then: []
+
   - id: camera_screensaver_text_refresh
     mode: restart
     then: []

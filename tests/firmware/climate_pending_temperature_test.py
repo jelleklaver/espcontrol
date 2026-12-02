@@ -20,7 +20,7 @@ constexpr uint32_t CLIMATE_TEMP_DEBOUNCE_MS=450;
 auto&ha_read_coordinator(){return coordinator;}
 bool accept=true;
 std::vector<std::vector<std::pair<const char*,std::string>>> commands;
-bool climate_send_action(const std::string&,const char*,const std::vector<std::pair<const char*,std::string>>&data){if(!accept)return false;commands.push_back(data);return true;}
+bool climate_send_action(ClimateControlCtx*,const char*,const std::vector<std::pair<const char*,std::string>>&data){if(!accept)return false;commands.push_back(data);return true;}
 '''
 text=(ROOT/"components/espcontrol/button_grid_climate.h").read_text()
 for name in ["climate_clamp_tenths", "climate_effective_step_tenths", "climate_round_to_step",

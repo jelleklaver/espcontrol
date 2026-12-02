@@ -9,7 +9,7 @@ substitutions:
   name: "espcontrol-diyless-thermostat-3"
   friendly_name: "EspControl DIYLESS Thermostat 3"
   espcontrol_component_url: "../.."
-  mdi_font_file: "../../common/assets/fonts/materialdesignicons-webfont-7.4.47.ttf"
+  icon_font_file: "../../common/assets/fonts/espcontrol-icons.ttf"
   espcontrol_component_ref: "HEAD"
 
 # device.yaml's partitions path is relative to device.yaml itself (for remote

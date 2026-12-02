@@ -2174,7 +2174,7 @@ inline void climate_open_info_panel(ClimateControlCtx *ctx) {
   }
   row("Min", climate_format_tenths(ctx->min_tenths, precision));
   row("Max", climate_format_tenths(ctx->max_tenths, precision));
-  row("Step", climate_format_tenths(ctx->step_tenths, precision));
+  row("Step", climate_format_tenths(climate_effective_step_tenths(ctx), precision));
   std::string modes;
   for (const auto &mode : ctx->hvac_modes) {
     if (!modes.empty()) modes += ", ";
@@ -3186,7 +3186,7 @@ inline void climate_apply_local_state(ClimateControlCtx *ctx) {
   }
   climate_normalize_range(ctx);
   float step = traits.get_visual_target_temperature_step();
-  if (step > 0) ctx->step_tenths = climate_local_temp_tenths(step);
+  if (step > 0) ctx->reported_step_tenths = climate_local_temp_tenths(step);
   ESP_LOGD("climate", "Local '%s' state: mode=%s current=%.1f%s target=%.1f%s low=%.1f%s high=%.1f%s range=%d",
            ctx->entity_id.c_str(), ctx->hvac_mode.c_str(),
            c->current_temperature, ctx->has_current ? "" : " (nan)",

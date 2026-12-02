@@ -25,7 +25,10 @@ EXPECTED = {
     "guition-esp32-p4-jc8012p4a1-v3": (20, 6, 8),
     "esp32-p4-86": (9, 6, 8),
     "guition-esp32-s3-4848s040": (9, 2, 4),
+    "diyless-thermostat-3": (9, 0, 4),
 }
+# Devices sized for the S3's smaller PSRAM budget.
+CONSTRAINED = {"guition-esp32-s3-4848s040", "diyless-thermostat-3"}
 
 HARNESS = r'''
 #include <cassert>
@@ -61,7 +64,7 @@ int main() {
   assert(limits.supports_card_type("subpage", true));
   assert(!limits.supports_card_type("unknown"));
   assert(!limits.supports_card_type(nullptr));
-  assert(limits.supports_card_type("image"));
+  assert(limits.supports_card_type("image") == (EXPECTED_IMAGES > 0));
   char capabilities[espcontrol::configuration::PANEL_CONFIG_CAPABILITIES_BASE_JSON_BYTES];
   size_t size = 0;
   assert(espcontrol::configuration::write_panel_config_capabilities_json(capabilities, sizeof(capabilities), &size));
@@ -103,7 +106,7 @@ def main():
                            f"-DEXPECTED_IMAGES={images}", f"-DEXPECTED_CHUNKS={chunks}",
                            f'-DEXPECTED_SLUG="{slug}"']
             cards, pages = {6: (186, 37), 9: (657, 82), 15: (3165, 226), 20: (7620, 401)}[slots]
-            constrained = slug == "guition-esp32-s3-4848s040"
+            constrained = slug in CONSTRAINED
             definitions += [f"-DEXPECTED_CARDS={cards}", f"-DEXPECTED_PAGES={pages}",
                             f"-DEXPECTED_STORE={131072 if constrained else 262144}",
                             f"-DEXPECTED_METADATA={524288 if constrained else 2097152}",

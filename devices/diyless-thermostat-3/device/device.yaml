@@ -11,7 +11,7 @@
 substitutions:
   espcontrol_component_url: "https://github.com/jtenniswood/espcontrol"
   espcontrol_component_ref: "main"
-  mdi_font_file: "https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf"
+  icon_font_file: "https://raw.githubusercontent.com/jtenniswood/espcontrol/${espcontrol_component_ref}/common/assets/fonts/espcontrol-icons.ttf"
 
 # ---------------------------------------------------------------------------
 # ESP32-S3 platform (8MB flash, ESP-IDF framework)
@@ -42,11 +42,6 @@ esp32:
       # The static RX pool of eight requires an RX BA window of at most 16.
       CONFIG_ESP_WIFI_RX_BA_WIN: "16"
       CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
-      # Route ordinary allocations larger than 4 KiB to PSRAM while keeping
-      # a 32 KiB internal reserve for DMA and cache-disabled operations.
-      CONFIG_SPIRAM_USE_MALLOC: "y"
-      CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL: "4096"
-      CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL: "32768"
       # RGB bounce-buffer scan-out requires 64-byte data-cache lines. The
       # default 32-byte lines can desynchronise PSRAM reads from panel DMA and
       # leave the whole display vertically shifted until the next restart.
@@ -121,13 +116,9 @@ esphome:
   includes:
     - <esp_ota_ops.h>
   build_flags:
-    - "-DESPCONTROL_MAX_GRID_SLOTS=9"
     - "-DESPCONTROL_DISABLE_WEATHER_FORECAST=1"
     - "-DESPCONTROL_LOW_HEAP_MEDIA_CONTROL=1"
     - "-DESPCONTROL_LOW_HEAP_COVER_ART=1"
-    # Keep C++ literals close to their functions on the S3 firmware image;
-    # the modal code is large enough to otherwise trip Xtensa l32r range limits.
-    - "-mtext-section-literals"
   on_boot:
     - priority: 800
       then:
@@ -184,6 +175,7 @@ safe_mode:
 # Shared infrastructure (API, logging, web server, restart button)
 # ---------------------------------------------------------------------------
 packages:
+  psram_malloc: !include ../../../common/device/psram_malloc.yaml
   core_infra: !include ../../../common/device/core_infra.yaml
 
 # The S3 panel runs close to the internal RAM limit once the RGB display,
@@ -219,6 +211,7 @@ light:
     name: Display Backlight
     icon: mdi:lightbulb-on
     id: display_backlight
+    entity_category: config
     restore_mode: RESTORE_DEFAULT_ON
     default_transition_length: 0s
     gamma_correct: 1.0

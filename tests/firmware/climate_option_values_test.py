@@ -34,7 +34,7 @@ struct ClimateControlCtx {
 };
 #include "climate_modal_lifetime.h"
 std::vector<std::pair<const char*,std::string>> sent;
-void climate_send_action(const std::string&,const char*,const std::vector<std::pair<const char*,std::string>>&data){sent=data;}
+void climate_send_action(ClimateControlCtx*,const char*,const std::vector<std::pair<const char*,std::string>>&data){sent=data;}
 void climate_select_target_for_mode(ClimateControlCtx*,const std::string&){}
 void climate_update_card(ClimateControlCtx*){}void climate_control_set_modal_value(ClimateControlCtx*){}
 '''
