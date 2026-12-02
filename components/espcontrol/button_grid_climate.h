@@ -1259,11 +1259,17 @@ inline bool climate_send_local_action(ClimateControlCtx *ctx, const std::string 
         ctx->local_climate->make_call().set_mode(climate_local_mode_from_string(item.second)).perform();
       }
     }
+  } else if (service == "climate.set_preset_mode") {
+    for (const auto &item : data) {
+      if (std::string(item.first) == "preset_mode") {
+        ctx->local_climate->make_call().set_preset(item.second).perform();
+      }
+    }
   } else {
-    // Fan/swing/preset mode changes: local climate cards never show those
-    // tabs (climate_apply_local_state leaves the mode lists empty), so this
-    // is unreachable in practice. Logged rather than silently dropped in
-    // case a future local climate feature reaches this path.
+    // Fan/swing mode changes: local climate cards never show those tabs
+    // (climate_apply_local_state leaves the mode lists empty), so this is
+    // unreachable in practice. Logged rather than silently dropped in case
+    // a future local climate feature reaches this path.
     ESP_LOGW("climate", "Local climate does not support '%s'", service.c_str());
     return false;
   }
@@ -3138,9 +3144,9 @@ inline ClimateControlCtx *create_climate_control_context(
 #ifdef USE_CLIMATE
 // Reads the local climate component's live C++ state into ctx, in the same
 // tenths-of-a-degree/lowercase-string shape the rest of this file expects
-// from Home Assistant. Local mode only wires up temperature and heat/off
-// control (see fan_modes/swing_modes/preset_modes below being left empty),
-// so those tabs stay hidden regardless of what the component itself supports.
+// from Home Assistant. Local mode wires up temperature, HVAC mode, and custom
+// preset control; fan and swing modes are left empty, so those tabs stay
+// hidden regardless of what the component itself supports.
 inline void climate_apply_local_state(ClimateControlCtx *ctx) {
   if (!ctx || !ctx->local_climate) return;
   auto *c = ctx->local_climate;
@@ -3157,6 +3163,10 @@ inline void climate_apply_local_state(ClimateControlCtx *ctx) {
   ctx->swing_modes.clear();
   ctx->swing_horizontal_modes.clear();
   ctx->preset_modes.clear();
+  for (const char *preset : traits.get_supported_custom_presets()) {
+    ctx->preset_modes.push_back(preset);
+  }
+  ctx->preset_mode = c->has_custom_preset() ? std::string(c->get_custom_preset().c_str()) : "";
   bool range = traits.has_feature_flags(esphome::climate::CLIMATE_SUPPORTS_TWO_POINT_TARGET_TEMPERATURE);
   ctx->supported_features_known = true;
   ctx->supported_features = range

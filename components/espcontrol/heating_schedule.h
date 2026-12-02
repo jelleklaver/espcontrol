@@ -15,6 +15,14 @@
 
 namespace espcontrol::heating_schedule {
 
+// Custom presets of the heating climate entity: a fixed target, the weekly
+// schedule, or away mode. A custom preset may not share its name with one of
+// ESPHome's standard presets (such as "away"): ESPHome would resolve it to
+// that standard preset, which the PID climate does not support.
+constexpr const char *PRESET_MANUAL = "Manual";
+constexpr const char *PRESET_SCHEDULE = "Schedule";
+constexpr const char *PRESET_AWAY = "Away mode";
+
 constexpr int MAX_PERIODS_PER_DAY = 4;
 constexpr int DAYS_PER_WEEK = 7;
 constexpr int MINUTES_PER_DAY = 24 * 60;

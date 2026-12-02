@@ -117,6 +117,24 @@ inline esphome::climate::Climate *find_local_climate(const std::string &object_i
            object_id.c_str(), available.empty() ? "none" : available.c_str());
   return nullptr;
 }
+
+// Applies a call's custom preset to a climate whose platform ignores presets
+// in its own control() (such as ESPHome's PID climate). Register it with the
+// climate's add_on_control_callback, which runs before control() publishes,
+// so the published state already carries the new preset. Custom presets
+// themselves come from Climate::set_supported_custom_presets().
+inline void apply_climate_call_custom_preset(esphome::climate::Climate &climate,
+                                             const esphome::climate::ClimateCall &call) {
+  // Climate keeps its preset setter protected for platform subclasses only.
+  struct PresetAccess : esphome::climate::Climate {
+    static void set(esphome::climate::Climate &target, esphome::StringRef preset) {
+      auto setter = static_cast<bool (esphome::climate::Climate::*)(esphome::StringRef)>(
+          &PresetAccess::set_custom_preset_);
+      (target.*setter)(preset);
+    }
+  };
+  if (call.has_custom_preset()) PresetAccess::set(climate, call.get_custom_preset());
+}
 #endif
 
 // ── Local sensor controls ─────────────────────────────────────────────
