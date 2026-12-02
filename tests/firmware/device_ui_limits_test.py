@@ -25,7 +25,7 @@ EXPECTED = {
     "guition-esp32-p4-jc8012p4a1-v3": (20, 6, 8),
     "esp32-p4-86": (9, 6, 8),
     "guition-esp32-s3-4848s040": (9, 2, 4),
-    "diyless-thermostat-3": (9, 0, 4),
+    "diyless-thermostat-3": (9, 2, 4),
 }
 # Devices sized for the S3's smaller PSRAM budget.
 CONSTRAINED = {"guition-esp32-s3-4848s040", "diyless-thermostat-3"}

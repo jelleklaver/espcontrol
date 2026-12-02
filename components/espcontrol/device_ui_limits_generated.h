@@ -93,6 +93,7 @@ inline constexpr DeviceCardTypeSupport DEVICE_UI_CARD_TYPES_1[] = {
     {"subpage", true},
     {"timezone", true},
     {"weather", true},
+    {"image", true},
     {"wifi_qr", true},
     {"wifi_qr_card", true},
     {"flights", true},
@@ -109,7 +110,7 @@ inline constexpr DeviceUiLimits DEVICE_UI_PROFILES[] = {
     {"esp32-p4-86", 3, 3, 9, 9, 8, 2, 6, 8, 255, DEVICE_UI_CARD_TYPES_0, sizeof(DEVICE_UI_CARD_TYPES_0) / sizeof(DeviceCardTypeSupport), 262144, 2097152, 524288},
     {"guition-esp32-s3-4848s040", 3, 3, 9, 9, 8, 2, 2, 4, 255, DEVICE_UI_CARD_TYPES_0, sizeof(DEVICE_UI_CARD_TYPES_0) / sizeof(DeviceCardTypeSupport), 131072, 524288, 131072},
     {"guition-esp32-p4-jc1060p470-v3", 5, 3, 15, 15, 14, 2, 6, 8, 255, DEVICE_UI_CARD_TYPES_0, sizeof(DEVICE_UI_CARD_TYPES_0) / sizeof(DeviceCardTypeSupport), 262144, 2097152, 524288},
-    {"diyless-thermostat-3", 3, 3, 9, 9, 8, 2, 0, 4, 255, DEVICE_UI_CARD_TYPES_1, sizeof(DEVICE_UI_CARD_TYPES_1) / sizeof(DeviceCardTypeSupport), 131072, 524288, 131072},
+    {"diyless-thermostat-3", 3, 3, 9, 9, 8, 2, 2, 4, 255, DEVICE_UI_CARD_TYPES_1, sizeof(DEVICE_UI_CARD_TYPES_1) / sizeof(DeviceCardTypeSupport), 131072, 524288, 131072},
 };
 
 }  // namespace espcontrol

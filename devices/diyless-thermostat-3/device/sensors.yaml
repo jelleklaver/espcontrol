@@ -83,6 +83,13 @@ script:
           cfg.end_display_takeover = [](espcontrol::DisplayTakeoverKind kind) {
             id(display_takeover_end).execute(static_cast<int>(kind));
           };
+          static esphome::artwork_image::ArtworkImage *image_card_downloaders[] = {
+            id(image_card_download_1),
+            id(image_card_download_2),
+          };
+          cfg.image_card_images = image_card_downloaders;
+          cfg.image_card_modal_image = id(image_card_modal_download_1);
+          cfg.image_card_image_count = 2;
           register_webhook_sender([](const std::string &url, const std::string &method, const std::string &body, const std::vector<esphome::http_request::Header> &headers) {
             auto response = id(http_req).start(url, method, body, headers);
             if (response == nullptr) {
@@ -219,6 +226,13 @@ esphome:
             cfg.end_display_takeover = [](espcontrol::DisplayTakeoverKind kind) {
               id(display_takeover_end).execute(static_cast<int>(kind));
             };
+            static esphome::artwork_image::ArtworkImage *image_card_downloaders[] = {
+              id(image_card_download_1),
+              id(image_card_download_2),
+            };
+            cfg.image_card_images = image_card_downloaders;
+            cfg.image_card_modal_image = id(image_card_modal_download_1);
+            cfg.image_card_image_count = 2;
             register_webhook_sender([](const std::string &url, const std::string &method, const std::string &body, const std::vector<esphome::http_request::Header> &headers) {
               auto response = id(http_req).start(url, method, body, headers);
               if (response == nullptr) {

@@ -1758,7 +1758,7 @@
     "diyless-thermostat-3": {
       "slots": 9,
       "capabilities": {
-        "imageSlots": 0
+        "imageSlots": 2
       },
       "public": {
         "name": "DIYLESS Thermostat 3",
